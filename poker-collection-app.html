@@ -1,0 +1,1272 @@
+
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>扑克牌收藏册</title>
+  <style>
+    :root {
+      --bg: oklch(17% 0.018 175);
+      --surface: oklch(25% 0.016 177);
+      --surface-2: oklch(28% 0.014 177);
+      --paper: oklch(96% 0.01 95);
+      --paper-2: oklch(90% 0.008 95);
+      --fg: oklch(94% 0.01 95);
+      --muted: oklch(75% 0.012 95);
+      --gold: oklch(76% 0.07 84);
+      --success: oklch(72% 0.11 160);
+      --border: rgba(190,170,110,.14);
+      --border-strong: rgba(216,191,126,.24);
+      --shadow-lg: 0 24px 70px rgba(5, 10, 10, 0.35);
+      --shadow-md: 0 12px 30px rgba(5, 10, 10, 0.25);
+      --focus-ring: 0 0 0 3px rgba(216,191,126,.24);
+      --font-display: "Iowan Old Style", "Palatino Linotype", "Songti SC", "STSong", Georgia, serif;
+      --font-body: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Segoe UI", system-ui, sans-serif;
+      --font-mono: "SFMono-Regular", ui-monospace, Menlo, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; }
+    body {
+      font-family: var(--font-body);
+      color: var(--fg);
+      background:
+        radial-gradient(circle at top left, rgba(180, 145, 80, 0.08), transparent 26%),
+        radial-gradient(circle at bottom right, rgba(120, 25, 25, 0.10), transparent 24%),
+        linear-gradient(180deg, #10201d 0%, #0d1716 100%);
+      text-wrap: pretty;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+    button:disabled { cursor: not-allowed; opacity: .55; }
+
+    :focus-visible {
+      outline: none;
+      box-shadow: var(--focus-ring);
+    }
+
+    .app-shell { min-height: 100vh; padding: 20px; }
+
+    .grain::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background-image:
+        linear-gradient(rgba(255,255,255,.015), rgba(255,255,255,.015)),
+        radial-gradient(rgba(255,255,255,.035) 0.6px, transparent 0.8px);
+      background-size: auto, 10px 10px;
+      opacity: .35;
+      mix-blend-mode: soft-light;
+    }
+
+    .panel {
+      position: relative;
+      border: 1px solid rgba(190, 170, 110, 0.18);
+      background:
+        linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.01)),
+        linear-gradient(180deg, rgba(21, 33, 31, 0.94), rgba(16, 24, 23, 0.96));
+      box-shadow: var(--shadow-lg);
+      overflow: hidden;
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      gap: 18px;
+      align-items: start;
+      margin-bottom: 16px;
+    }
+
+    .brand-block { display: grid; gap: 8px; }
+
+    .brand-line {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      color: var(--gold);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: .1em;
+      font-weight: 700;
+    }
+
+    .brand-title {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: clamp(34px, 4vw, 54px);
+      line-height: .94;
+      letter-spacing: -0.04em;
+      color: var(--paper);
+    }
+
+    .brand-sub {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.7;
+      max-width: 62ch;
+    }
+
+    .top-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: end;
+    }
+
+    .btn {
+      height: 44px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      padding: 0 16px;
+      transition: transform .16s ease, box-shadow .16s ease, opacity .16s ease, background .16s ease, border-color .16s ease;
+      font-weight: 800;
+      letter-spacing: .01em;
+    }
+
+    .btn:hover { transform: translateY(-1px); }
+    .btn:active { transform: translateY(1px); }
+
+    .btn-primary {
+      background: linear-gradient(180deg, #d8bf7e 0%, #b99755 100%);
+      color: #171411;
+      box-shadow: 0 12px 28px rgba(185, 151, 85, 0.24);
+    }
+
+    .btn-secondary {
+      background: rgba(255,255,255,0.04);
+      border-color: var(--border);
+      color: var(--paper);
+    }
+
+    .btn-secondary:hover {
+      background: rgba(255,255,255,0.06);
+      border-color: var(--border-strong);
+    }
+
+    .btn-danger {
+      background: linear-gradient(180deg, #b54f4f 0%, #963636 100%);
+      color: #fff;
+    }
+
+    .dashboard {
+      display: grid;
+      grid-template-columns: 272px minmax(0, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
+
+    .sidebar, .main { display: grid; gap: 14px; }
+
+    .section {
+      border-radius: 22px;
+      padding: 16px;
+    }
+
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: end;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .section-title {
+      margin: 0;
+      font-size: 17px;
+      letter-spacing: -.02em;
+      color: var(--paper);
+    }
+
+    .section-meta {
+      color: var(--gold);
+      font-size: 11px;
+      font-family: var(--font-mono);
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0,1fr));
+      gap: 10px;
+    }
+
+    .stat {
+      border-radius: 16px;
+      padding: 14px;
+      border: 1px solid rgba(190,170,110,.12);
+      background: rgba(255,255,255,0.03);
+    }
+
+    .stat b {
+      display: block;
+      font-size: 26px;
+      line-height: 1;
+      margin-bottom: 7px;
+      color: var(--paper);
+      letter-spacing: -.04em;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat span {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .progress-meta {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 12px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .progress-track {
+      margin-top: 8px;
+      height: 10px;
+      border-radius: 999px;
+      overflow: hidden;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(190,170,110,.12);
+    }
+
+    .progress-bar {
+      width: 0%;
+      height: 100%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, #b99755 0%, #d8bf7e 45%, #78b89d 100%);
+      transition: width .24s ease;
+    }
+
+    .filters { display: grid; gap: 12px; }
+    .filter-group { display: grid; gap: 8px; }
+
+    .filter-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .pill-row {
+      display: flex;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      min-height: 34px;
+      padding: 0 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(190,170,110,.12);
+      background: rgba(255,255,255,0.03);
+      color: var(--muted);
+      font-weight: 700;
+      font-size: 13px;
+      transition: background .16s ease, border-color .16s ease, color .16s ease, transform .16s ease;
+    }
+
+    .pill:hover {
+      border-color: rgba(216,191,126,.26);
+      color: var(--paper);
+    }
+
+    .pill:active { transform: translateY(1px); }
+
+    .pill.active {
+      color: #111;
+      background: linear-gradient(180deg, #d8bf7e 0%, #c5aa6a 100%);
+      border-color: rgba(220, 190, 120, 0.4);
+    }
+
+    .search-wrap { position: relative; }
+    .search-wrap input { padding-left: 42px; height: 46px; }
+
+    .input {
+      width: 100%;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,0.04);
+      color: var(--paper);
+      padding-right: 16px;
+      outline: none;
+      transition: border-color .18s ease, background .18s ease, box-shadow .18s ease;
+    }
+
+    .input::placeholder { color: rgba(232, 226, 216, 0.45); }
+
+    .input:hover {
+      border-color: rgba(214, 188, 112, 0.28);
+    }
+
+    .input:focus {
+      border-color: rgba(214, 188, 112, 0.44);
+      background: rgba(255,255,255,0.055);
+      box-shadow: 0 0 0 4px rgba(214,188,112,.08);
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 15px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--gold);
+      font-size: 14px;
+      pointer-events: none;
+    }
+
+    .history-list {
+      display: grid;
+      gap: 8px;
+      max-height: 320px;
+      overflow: auto;
+      padding-right: 2px;
+    }
+
+    .history-item {
+      border-radius: 14px;
+      padding: 12px;
+      border: 1px solid rgba(190,170,110,.12);
+      background: rgba(255,255,255,0.03);
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .history-item b {
+      display: block;
+      color: var(--paper);
+      margin-bottom: 4px;
+      font-size: 14px;
+    }
+
+    .history-item small,
+    .history-item span {
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 11px;
+    }
+
+    .empty,
+    .error-panel {
+      border-radius: 16px;
+      border: 1px dashed rgba(190,170,110,.16);
+      padding: 14px;
+      color: var(--muted);
+      line-height: 1.7;
+      background: rgba(255,255,255,.02);
+      font-size: 13px;
+    }
+
+    .error-panel {
+      border-style: solid;
+      border-color: rgba(181, 79, 79, .26);
+      color: #f0c1c1;
+      background: rgba(181, 79, 79, .08);
+      margin-bottom: 12px;
+    }
+
+    .ledger {
+      border-radius: 28px;
+      padding: 20px;
+    }
+
+    .ledger-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: end;
+      gap: 16px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+
+    .ledger-head h2 {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: clamp(26px, 3vw, 38px);
+      line-height: .96;
+      letter-spacing: -.04em;
+      color: var(--paper);
+    }
+
+    .ledger-head p {
+      margin: 8px 0 0;
+      color: var(--muted);
+      line-height: 1.7;
+      max-width: 58ch;
+    }
+
+    .rank-groups {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .rank-group {
+      border-radius: 20px;
+      border: 1px solid rgba(190,170,110,.10);
+      background: rgba(255,255,255,.025);
+      padding: 12px;
+    }
+
+    .rank-group-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid rgba(190,170,110,.10);
+    }
+
+    .rank-group-title {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+    }
+
+    .rank-group-title h3 {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: 24px;
+      line-height: 1;
+      letter-spacing: -.04em;
+      color: var(--paper);
+    }
+
+    .rank-group-title span {
+      color: var(--muted);
+      font-size: 11px;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+
+    .rank-group-meta {
+      color: var(--gold);
+      font-size: 10px;
+      font-family: var(--font-mono);
+      text-transform: uppercase;
+      letter-spacing: .08em;
+    }
+
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .playing-card {
+      position: relative;
+      aspect-ratio: 0.72;
+      border-radius: 14px;
+      border: 1px solid rgba(210, 190, 130, 0.12);
+      background:
+        linear-gradient(180deg, rgba(255,255,255,0.06), rgba(255,255,255,0.02)),
+        linear-gradient(180deg, rgba(22,35,33,0.98), rgba(16,24,23,0.98));
+      color: var(--paper);
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-shadow: var(--shadow-md);
+      overflow: hidden;
+      transition: transform .16s ease, border-color .16s ease, box-shadow .16s ease, background .16s ease;
+      text-align: left;
+      min-height: 136px;
+    }
+
+    .playing-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(135deg, rgba(216,191,126,0.08), transparent 35%),
+        radial-gradient(circle at 100% 0%, rgba(161,41,41,0.10), transparent 32%);
+      opacity: .9;
+      pointer-events: none;
+    }
+
+    .playing-card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(216,191,126,.28);
+      box-shadow: 0 16px 28px rgba(0,0,0,.28);
+    }
+
+    .playing-card:active { transform: translateY(1px); }
+
+    .playing-card.obtained {
+      background: linear-gradient(180deg, rgba(249,246,239,0.98), rgba(234,228,217,0.98));
+      color: #161514;
+      border-color: rgba(125, 165, 142, .28);
+    }
+
+    .playing-card.obtained::before {
+      background:
+        linear-gradient(135deg, rgba(120,184,157,0.18), transparent 36%),
+        radial-gradient(circle at 100% 0%, rgba(161,41,41,0.10), transparent 30%);
+    }
+
+    .playing-card.obtained::after {
+      content: "已入册";
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      height: 20px;
+      padding: 0 7px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      background: rgba(120,184,157,.16);
+      border: 1px solid rgba(120,184,157,.26);
+      color: #285743;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: .04em;
+    }
+
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: start;
+      gap: 6px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .rank-stack { display: grid; gap: 3px; }
+
+    .rank {
+      font-size: 18px;
+      line-height: .9;
+      font-weight: 900;
+      letter-spacing: -.05em;
+    }
+
+    .suit-name {
+      font-size: 9px;
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      color: inherit;
+      opacity: .68;
+      font-weight: 700;
+    }
+
+    .card-corner {
+      font-size: 13px;
+      opacity: .8;
+    }
+
+    .card-center {
+      display: grid;
+      place-items: center;
+      min-height: 46px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .symbol {
+      font-size: 34px;
+      line-height: 1;
+      filter: drop-shadow(0 10px 14px rgba(0,0,0,.10));
+    }
+
+    .joker-pack {
+      display: grid;
+      gap: 4px;
+      justify-items: center;
+      text-align: center;
+    }
+
+    .joker-mark { font-size: 28px; }
+
+    .joker-word {
+      font-weight: 900;
+      letter-spacing: -.03em;
+      font-size: 14px;
+    }
+
+    .card-bottom {
+      display: flex;
+      justify-content: space-between;
+      align-items: end;
+      gap: 6px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .card-code {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      opacity: .68;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .card-state {
+      width: 9px;
+      height: 9px;
+      border-radius: 999px;
+      border: 1px solid currentColor;
+      opacity: .5;
+    }
+
+    .playing-card.obtained .card-state {
+      background: #4b8a6f;
+      border-color: #4b8a6f;
+      opacity: 1;
+    }
+
+    .confirm-modal {
+      position: fixed;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      background: rgba(7, 12, 11, 0.58);
+      backdrop-filter: blur(8px);
+      z-index: 30;
+    }
+
+    .confirm-modal.show { display: flex; }
+
+    .confirm-card {
+      width: min(560px, 100%);
+      border-radius: 28px;
+      padding: 26px;
+    }
+
+    .confirm-card h3 {
+      margin: 0 0 10px;
+      font-family: var(--font-display);
+      font-size: 34px;
+      letter-spacing: -.04em;
+      color: var(--paper);
+    }
+
+    .confirm-card p {
+      margin: 0 0 18px;
+      color: var(--muted);
+      line-height: 1.75;
+    }
+
+    .confirm-preview {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 14px;
+      border-radius: 20px;
+      border: 1px solid rgba(190,170,110,.12);
+      background: rgba(255,255,255,.03);
+      margin-bottom: 20px;
+    }
+
+    .confirm-mini {
+      width: 78px;
+      aspect-ratio: 0.72;
+      border-radius: 16px;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(180deg, rgba(249,246,239,0.98), rgba(234,228,217,0.98));
+      color: #111;
+      border: 1px solid rgba(85,70,50,.12);
+      font-size: 30px;
+      flex: none;
+    }
+
+    .actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 20px;
+      transform: translateX(-50%) translateY(14px);
+      padding: 12px 16px;
+      border-radius: 999px;
+      background: rgba(12, 18, 17, .95);
+      color: var(--paper);
+      border: 1px solid rgba(190,170,110,.14);
+      opacity: 0;
+      pointer-events: none;
+      transition: all .2s ease;
+      z-index: 40;
+      box-shadow: var(--shadow-md);
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0,0,0,0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    @media (max-width: 1180px) {
+      .rank-groups { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 1120px) {
+      .dashboard { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 720px) {
+      .app-shell { padding: 12px; }
+      .section, .ledger, .confirm-card { border-radius: 24px; }
+      .topbar { flex-direction: column; }
+      .top-actions { justify-content: start; }
+      .stats { grid-template-columns: 1fr 1fr; }
+      .cards-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 560px) {
+      .cards-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 420px) {
+      .stats { grid-template-columns: 1fr; }
+      .brand-title { font-size: 38px; }
+      .rank-group-title h3 { font-size: 22px; }
+      .rank { font-size: 16px; }
+      .symbol { font-size: 30px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <div class="topbar">
+      <div class="brand-block">
+        <div class="brand-line">Card Archive · Collection Only</div>
+        <h1 class="brand-title">扑克牌收藏册</h1>
+        <p class="brand-sub">无登录纯收藏版。每个点数组展示四种花色，两个点数组并排一行；大小王作为特别牌单独归档，所有记录保存在当前浏览器。</p>
+      </div>
+      <div class="top-actions">
+        <button class="btn btn-secondary" id="resetBtn" type="button">清空所有收藏</button>
+      </div>
+    </div>
+
+    <div id="storageErrorBanner" class="error-panel" style="display:none;" role="alert">
+      当前浏览器可能禁用了本地存储，记录可能无法持久保存。
+    </div>
+
+    <div class="dashboard">
+      <aside class="sidebar">
+        <div class="section panel grain">
+          <div class="section-head">
+            <h3 class="section-title">收录总览</h3>
+            <div class="section-meta" id="completionText">0 / 54</div>
+          </div>
+          <div class="stats">
+            <div class="stat"><b id="obtainedCount">0</b><span>已入册</span></div>
+            <div class="stat"><b id="remainingCount">54</b><span>待收录</span></div>
+            <div class="stat"><b id="normalCount">0 / 52</b><span>标准牌</span></div>
+            <div class="stat"><b id="jokerCount">0 / 2</b><span>大小王</span></div>
+          </div>
+          <div class="progress-meta">
+            <span>整套完成度</span>
+            <span id="progressPercent">0%</span>
+          </div>
+          <div class="progress-track" aria-hidden="true">
+            <div class="progress-bar" id="progressBar"></div>
+          </div>
+        </div>
+
+        <div class="section panel grain">
+          <div class="section-head">
+            <h3 class="section-title">筛选目录</h3>
+            <div class="section-meta" id="visibleCountText">显示 54 张</div>
+          </div>
+          <div class="filters">
+            <div class="filter-group">
+              <div class="filter-label">状态</div>
+              <div class="pill-row" role="group" aria-label="状态筛选">
+                <button class="pill active" data-filter="all" type="button">全部</button>
+                <button class="pill" data-filter="obtained" type="button">已入册</button>
+                <button class="pill" data-filter="missing" type="button">待收录</button>
+              </div>
+            </div>
+
+            <div class="filter-group">
+              <div class="filter-label">花色</div>
+              <div class="pill-row" role="group" aria-label="花色筛选">
+                <button class="pill active" data-suit="all" type="button">全部</button>
+                <button class="pill" data-suit="spade" type="button">♠ 黑桃</button>
+                <button class="pill" data-suit="heart" type="button">♥ 红桃</button>
+                <button class="pill" data-suit="club" type="button">♣ 梅花</button>
+                <button class="pill" data-suit="diamond" type="button">♦ 方块</button>
+                <button class="pill" data-suit="joker" type="button">🃏 王</button>
+              </div>
+            </div>
+
+            <div class="filter-group">
+              <div class="filter-label">搜索</div>
+              <div class="search-wrap">
+                <span class="search-icon">⌕</span>
+                <input class="input" id="searchInput" placeholder="例如：A、K、黑桃、JOKER" aria-label="搜索卡牌">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="section panel grain">
+          <div class="section-head">
+            <h3 class="section-title">最近入册</h3>
+            <div class="section-meta">Latest</div>
+          </div>
+          <div class="history-list" id="historyList"></div>
+        </div>
+      </aside>
+
+      <main class="main">
+        <div class="ledger panel grain">
+          <div class="ledger-head">
+            <div>
+              <h2>54 张卡牌总览</h2>
+              <p>每个点数组展示四种花色，两个点数组并排一行；大小王作为特别牌单独归档。</p>
+            </div>
+            <div class="section-meta">Collection Ledger</div>
+          </div>
+          <div id="cardsGrid" class="rank-groups"></div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <div class="confirm-modal" id="confirmModal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="confirm-card panel grain">
+      <h3 id="modalTitle">加入藏册？</h3>
+      <p id="modalText">确认后，这张卡牌会被收录到你的扑克牌收藏册中。</p>
+      <div class="confirm-preview">
+        <div class="confirm-mini" id="modalMini">♠</div>
+        <div>
+          <strong id="modalCardName">黑桃 A</strong><br>
+          <span id="modalCardCode" style="font-family: var(--font-mono); color: var(--muted); font-size: 12px;">spade-A</span>
+        </div>
+      </div>
+      <div class="actions">
+        <button class="btn btn-primary" id="confirmActionBtn" type="button">加入藏册</button>
+        <button class="btn btn-secondary" id="cancelModalBtn" type="button">取消</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" aria-live="polite"></div>
+  <div class="sr-only" id="liveRegion" aria-live="polite"></div>
+
+  <script>
+    const STORAGE_KEY = "poker-collection-single-v1";
+
+    const suits = [
+      { key: "spade", name: "黑桃", symbol: "♠", color: "black" },
+      { key: "heart", name: "红桃", symbol: "♥", color: "red" },
+      { key: "club", name: "梅花", symbol: "♣", color: "black" },
+      { key: "diamond", name: "方块", symbol: "♦", color: "red" }
+    ];
+
+    const ranks = ["A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"];
+
+    const cards = [
+      ...suits.flatMap(suit => ranks.map(rank => ({
+        id: suit.key + "-" + rank,
+        rank,
+        suit: suit.key,
+        suitName: suit.name,
+        symbol: suit.symbol,
+        color: suit.color,
+        label: suit.name + " " + rank,
+        searchText: (suit.name + " " + rank + " " + suit.key + " " + suit.symbol).toLowerCase(),
+        type: "normal"
+      }))),
+      {
+        id: "joker-small",
+        rank: "JOKER",
+        suit: "joker",
+        suitName: "小王",
+        symbol: "🃏",
+        color: "black",
+        label: "小王",
+        searchText: "小王 joker joker-small".toLowerCase(),
+        type: "joker"
+      },
+      {
+        id: "joker-big",
+        rank: "JOKER",
+        suit: "joker",
+        suitName: "大王",
+        symbol: "🃏",
+        color: "red",
+        label: "大王",
+        searchText: "大王 joker joker-big".toLowerCase(),
+        type: "joker"
+      }
+    ];
+
+    let filterState = "all";
+    let filterSuit = "all";
+    let searchTerm = "";
+    let pendingCard = null;
+    let storageHealthy = true;
+
+    const cardsGrid = document.getElementById("cardsGrid");
+    const obtainedCount = document.getElementById("obtainedCount");
+    const remainingCount = document.getElementById("remainingCount");
+    const normalCount = document.getElementById("normalCount");
+    const jokerCount = document.getElementById("jokerCount");
+    const completionText = document.getElementById("completionText");
+    const progressBar = document.getElementById("progressBar");
+    const progressPercent = document.getElementById("progressPercent");
+    const visibleCountText = document.getElementById("visibleCountText");
+    const historyList = document.getElementById("historyList");
+    const searchInput = document.getElementById("searchInput");
+    const confirmModal = document.getElementById("confirmModal");
+    const modalTitle = document.getElementById("modalTitle");
+    const modalText = document.getElementById("modalText");
+    const modalMini = document.getElementById("modalMini");
+    const modalCardName = document.getElementById("modalCardName");
+    const modalCardCode = document.getElementById("modalCardCode");
+    const confirmActionBtn = document.getElementById("confirmActionBtn");
+    const cancelModalBtn = document.getElementById("cancelModalBtn");
+    const resetBtn = document.getElementById("resetBtn");
+    const toast = document.getElementById("toast");
+    const liveRegion = document.getElementById("liveRegion");
+    const storageErrorBanner = document.getElementById("storageErrorBanner");
+
+    function safeRead() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : {};
+      } catch {
+        storageHealthy = false;
+        return {};
+      }
+    }
+
+    function safeWrite(value) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(value));
+      } catch {
+        storageHealthy = false;
+      }
+      checkStorage();
+    }
+
+    function safeRemove() {
+      try {
+        localStorage.removeItem(STORAGE_KEY);
+      } catch {
+        storageHealthy = false;
+      }
+      checkStorage();
+    }
+
+    function checkStorage() {
+      try {
+        const probe = "__poker_probe__";
+        localStorage.setItem(probe, "1");
+        localStorage.removeItem(probe);
+        storageHealthy = true;
+      } catch {
+        storageHealthy = false;
+      }
+      storageErrorBanner.style.display = storageHealthy ? "none" : "block";
+    }
+
+    function getCollection() {
+      return safeRead();
+    }
+
+    function saveCollection(collection) {
+      safeWrite(collection);
+    }
+
+    function announce(message) {
+      liveRegion.textContent = "";
+      requestAnimationFrame(() => {
+        liveRegion.textContent = message;
+      });
+    }
+
+    function showToast(message) {
+      toast.textContent = message;
+      toast.classList.add("show");
+      announce(message);
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => toast.classList.remove("show"), 1800);
+    }
+
+    function formatTime(iso) {
+      const d = new Date(iso);
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      const hh = String(d.getHours()).padStart(2, "0");
+      const mm = String(d.getMinutes()).padStart(2, "0");
+      return y + "-" + m + "-" + day + " " + hh + ":" + mm;
+    }
+
+    function openModal(card) {
+      pendingCard = card;
+      const collection = getCollection();
+      const hasIt = Boolean(collection[card.id]);
+
+      modalTitle.textContent = hasIt ? "从藏册移出？" : "加入藏册？";
+      modalText.textContent = hasIt
+        ? "确认后，这张卡牌将从当前收藏记录中移除。"
+        : "确认后，这张卡牌会被正式收录到当前扑克牌收藏册中，并保存到当前浏览器。";
+      modalMini.textContent = card.symbol;
+      modalMini.style.color = card.color === "red" ? "#a12929" : "#131313";
+      modalCardName.textContent = card.label;
+      modalCardCode.textContent = card.id;
+      confirmActionBtn.textContent = hasIt ? "移出藏册" : "加入藏册";
+      confirmActionBtn.className = "btn " + (hasIt ? "btn-danger" : "btn-primary");
+
+      confirmModal.classList.add("show");
+      confirmModal.setAttribute("aria-hidden", "false");
+      confirmActionBtn.focus();
+    }
+
+    function closeModal() {
+      confirmModal.classList.remove("show");
+      confirmModal.setAttribute("aria-hidden", "true");
+      pendingCard = null;
+    }
+
+    cancelModalBtn.addEventListener("click", closeModal);
+    confirmModal.addEventListener("click", (e) => {
+      if (e.target === confirmModal) closeModal();
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && confirmModal.classList.contains("show")) closeModal();
+    });
+
+    confirmActionBtn.addEventListener("click", () => {
+      if (!pendingCard) return;
+
+      const collection = getCollection();
+      const hasIt = Boolean(collection[pendingCard.id]);
+
+      if (hasIt) {
+        delete collection[pendingCard.id];
+        showToast("已移出：" + pendingCard.label);
+      } else {
+        collection[pendingCard.id] = {
+          obtainedAt: new Date().toISOString(),
+          cardId: pendingCard.id,
+          label: pendingCard.label
+        };
+        showToast("已入册：" + pendingCard.label);
+      }
+
+      saveCollection(collection);
+      closeModal();
+      renderApp();
+    });
+
+    resetBtn.addEventListener("click", () => {
+      const collection = getCollection();
+      if (!Object.keys(collection).length) {
+        showToast("当前没有可清空的收藏记录");
+        return;
+      }
+      if (!window.confirm("确定要清空所有已收藏记录吗？")) return;
+      safeRemove();
+      showToast("已清空所有收藏记录");
+      renderApp();
+    });
+
+    function getFilteredCards() {
+      const collection = getCollection();
+      return cards.filter(card => {
+        const hasIt = Boolean(collection[card.id]);
+        if (filterState === "obtained" && !hasIt) return false;
+        if (filterState === "missing" && hasIt) return false;
+        if (filterSuit !== "all" && card.suit !== filterSuit) return false;
+        if (searchTerm && !card.searchText.includes(searchTerm)) return false;
+        return true;
+      });
+    }
+
+    function buildCardHTML(card, hasIt) {
+      const toneClass = card.color === "red" ? "red" : "black";
+
+      if (card.type === "joker") {
+        return `
+          <button class="playing-card ${hasIt ? "obtained" : ""}" data-card-id="${card.id}" type="button" aria-label="${card.label}，${hasIt ? "已入册" : "待收录"}">
+            <div class="card-top">
+              <div class="rank-stack">
+                <div class="rank ${toneClass}">${card.suitName}</div>
+                <div class="suit-name">Special</div>
+              </div>
+              <div class="card-corner ${toneClass}">${hasIt ? "✓" : "—"}</div>
+            </div>
+            <div class="card-center">
+              <div class="joker-pack">
+                <div class="joker-mark ${toneClass}">${card.symbol}</div>
+                <div class="joker-word ${toneClass}">JOKER</div>
+              </div>
+            </div>
+            <div class="card-bottom">
+              <div class="card-code">${card.id}</div>
+              <div class="card-state"></div>
+            </div>
+          </button>
+        `;
+      }
+
+      return `
+        <button class="playing-card ${hasIt ? "obtained" : ""}" data-card-id="${card.id}" type="button" aria-label="${card.label}，${hasIt ? "已入册" : "待收录"}">
+          <div class="card-top">
+            <div class="rank-stack">
+              <div class="rank ${toneClass}">${card.rank}</div>
+              <div class="suit-name">${card.suitName}</div>
+            </div>
+            <div class="card-corner ${toneClass}">${card.symbol}</div>
+          </div>
+          <div class="card-center">
+            <div class="symbol ${toneClass}">${card.symbol}</div>
+          </div>
+          <div class="card-bottom">
+            <div class="card-code">${card.id}</div>
+            <div class="card-state"></div>
+          </div>
+        </button>
+      `;
+    }
+
+    function renderCards() {
+      const collection = getCollection();
+      const filtered = getFilteredCards();
+      visibleCountText.textContent = "显示 " + filtered.length + " 张";
+
+      const normalGroups = ranks.map(rank => {
+        const items = filtered.filter(card => card.type === "normal" && card.rank === rank);
+        return { key: rank, title: rank, subtitle: "Rank Group", items };
+      }).filter(group => group.items.length > 0);
+
+      const jokerItems = filtered.filter(card => card.type === "joker");
+      const groups = [...normalGroups];
+      if (jokerItems.length > 0) {
+        groups.push({ key: "joker", title: "JOKER", subtitle: "Special Cards", items: jokerItems });
+      }
+
+      if (!groups.length) {
+        cardsGrid.innerHTML = '<div class="empty" role="status">当前筛选条件下没有可显示的卡牌。你可以切换筛选条件或清空搜索关键词。</div>';
+        return;
+      }
+
+      cardsGrid.innerHTML = groups.map(group => `
+        <section class="rank-group">
+          <div class="rank-group-head">
+            <div class="rank-group-title">
+              <h3>${group.title}</h3>
+              <span>${group.subtitle}</span>
+            </div>
+            <div class="rank-group-meta">${group.items.length} cards</div>
+          </div>
+          <div class="cards-grid">
+            ${group.items.map(card => buildCardHTML(card, Boolean(collection[card.id]))).join("")}
+          </div>
+        </section>
+      `).join("");
+
+      cardsGrid.querySelectorAll("[data-card-id]").forEach(button => {
+        button.addEventListener("click", () => {
+          const card = cards.find(item => item.id === button.dataset.cardId);
+          if (card) openModal(card);
+        });
+      });
+    }
+
+    function renderStats() {
+      const collection = getCollection();
+      const obtainedIds = Object.keys(collection);
+      const obtained = obtainedIds.length;
+      const remaining = 54 - obtained;
+      const obtainedJokers = ["joker-small", "joker-big"].filter(id => collection[id]).length;
+      const obtainedNormal = obtained - obtainedJokers;
+      const percent = Math.round((obtained / 54) * 100);
+
+      obtainedCount.textContent = obtained;
+      remainingCount.textContent = remaining;
+      normalCount.textContent = obtainedNormal + " / 52";
+      jokerCount.textContent = obtainedJokers + " / 2";
+      completionText.textContent = obtained + " / 54";
+      progressPercent.textContent = percent + "%";
+      progressBar.style.width = percent + "%";
+    }
+
+    function renderHistory() {
+      const collection = getCollection();
+      const items = Object.values(collection)
+        .sort((a, b) => new Date(b.obtainedAt) - new Date(a.obtainedAt))
+        .slice(0, 8);
+
+      if (!items.length) {
+        historyList.innerHTML = '<div class="empty">还没有收录记录。点击任意卡牌并确认后，这里会显示最近加入藏册的项目。</div>';
+        return;
+      }
+
+      historyList.innerHTML = items.map(item => `
+        <div class="history-item">
+          <div>
+            <b>${item.label}</b>
+            <small>${item.cardId}</small>
+          </div>
+          <span>${formatTime(item.obtainedAt)}</span>
+        </div>
+      `).join("");
+    }
+
+    function renderApp() {
+      checkStorage();
+      renderStats();
+      renderCards();
+      renderHistory();
+    }
+
+    document.querySelectorAll("[data-filter]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("[data-filter]").forEach(node => node.classList.remove("active"));
+        btn.classList.add("active");
+        filterState = btn.dataset.filter;
+        renderCards();
+      });
+    });
+
+    document.querySelectorAll("[data-suit]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("[data-suit]").forEach(node => node.classList.remove("active"));
+        btn.classList.add("active");
+        filterSuit = btn.dataset.suit;
+        renderCards();
+      });
+    });
+
+    searchInput.addEventListener("input", (e) => {
+      searchTerm = e.target.value.trim().toLowerCase();
+      renderCards();
+    });
+
+    renderApp();
+  </script>
+</body>
+</html>
